@@ -1,0 +1,176 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: pcb-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pcb_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pcb_password}
+      POSTGRES_DB: ${POSTGRES_DB:-pcb_simulation}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/migration:/docker-entrypoint-initdb.d
+    networks:
+      - pcb-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: pcb-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - pcb-network
+
+  # Model Management Service
+  model-management:
+    build:
+      context: .
+      dockerfile: services/model-management/Dockerfile
+    container_name: pcb-model-management
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}
+      - REDIS_URL=redis://redis:6379/0
+      - SERVICE_PORT=8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./shared:/app/shared
+    networks:
+      - pcb-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+
+  # NL Service
+  nl-service:
+    build:
+      context: .
+      dockerfile: services/nl-service/Dockerfile
+    container_name: pcb-nl-service
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}
+      - REDIS_URL=redis://redis:6379/0
+      - SERVICE_PORT=8002
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+    ports:
+      - "8002:8002"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./shared:/app/shared
+    networks:
+      - pcb-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload
+
+  # Simulation Engine - Realtime
+  simulation-realtime:
+    build:
+      context: .
+      dockerfile: services/simulation-engine/realtime/Dockerfile
+    container_name: pcb-simulation-realtime
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}
+      - REDIS_URL=redis://redis:6379/0
+      - SERVICE_PORT=8003
+    ports:
+      - "8003:8003"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./shared:/app/shared
+    networks:
+      - pcb-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload
+
+  # Optimization Service
+  optimization:
+    build:
+      context: .
+      dockerfile: services/optimization/Dockerfile
+    container_name: pcb-optimization
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}
+      - REDIS_URL=redis://redis:6379/0
+      - SERVICE_PORT=8004
+    ports:
+      - "8004:8004"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./shared:/app/shared
+    networks:
+      - pcb-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload
+
+  # Data Flow Service
+  data-flow:
+    build:
+      context: .
+      dockerfile: services/data-flow/Dockerfile
+    container_name: pcb-data-flow
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}
+      - REDIS_URL=redis://redis:6379/0
+      - SERVICE_PORT=8005
+    ports:
+      - "8005:8005"
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./shared:/app/shared
+    networks:
+      - pcb-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8005 --reload
+
+  # Config Service (Go)
+  config-service:
+    build:
+      context: .
+      dockerfile: services/config-service/Dockerfile
+    container_name: pcb-config-service
+    environment:
+      - DATABASE_URL=postgres://${POSTGRES_USER:-pcb_admin}:${POSTGRES_PASSWORD:-pcb_password}@postgres:5432/${POSTGRES_DB:-pcb_simulation}?sslmode=disable
+      - SERVICE_PORT=8006
+    ports:
+      - "8006:8006"
+    depends_on:
+      - postgres
+    networks:
+      - pcb-network
+
+  # Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: pcb-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8001
+    networks:
+      - pcb-network
+    command: npm run dev -- --host 0.0.0.0 --port 3000
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  pcb-network:
+    driver: bridge

@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import docx; print\\('ok'\\)\")",
+      "Bash(pandoc \"5-软件仿真与系统开发/PCB工厂冷量需求仿真与控制系统开发PRD文档（分阶段）.docx\" -o /tmp/prd.md)",
+      "Bash(pandoc \"4-动态变化与核算规则/PCB工厂冷量消耗动态影响因子研究汇总（适配小时级精细化评价） \\(1\\).docx\" -o /tmp/dynamic_factors.md)",
+      "Bash(pandoc \"4-动态变化与核算规则/面向不同类别PCB产品工厂的小时级冷量消耗上下边界手册（含全部动态因子+计算公式）.docx\" -o /tmp/bounds_manual.md)",
+      "Bash(pandoc \"1-底层工艺与参数基础/高价值PCB产品冷量消耗工序梳理文档.docx\" -o /tmp/process_list.md)",
+      "Bash(pandoc \"1-底层工艺与参数基础/高价值PCB各工序冷源参数及能耗占比表（适配冷负荷计算）.docx\" -o /tmp/process_params.md)",
+      "Bash(pandoc \"2-硬件约束与设备选型/PCB工厂冷源设备选型约束文档（按工序_车间_产线细化）.docx\" -o /tmp/equipment.md)",
+      "Bash(pandoc \"3-静态基准数据采集/【排版结果】PCB企业冷源消耗静态模型调研问卷体系（含调研结果文档模板）.docx\" -o /tmp/survey.md)",
+      "Bash(mkdir -p /tmp/pcb_docs)",
+      "Bash(\"D:\\\\\\\\Program Files\\\\\\\\Pandoc\\\\\\\\pandoc.exe\" -f docx -t markdown --wrap=none -o prd.md \"E:\\\\\\\\PCB\\\\\\\\技术文档\\\\\\\\5-软件仿真与系统开发\\\\\\\\PCB工厂冷量需求仿真与控制系统开发PRD文档（分阶段）.docx\")",
+      "Bash(\"D:\\\\\\\\Program Files\\\\\\\\Pandoc\\\\\\\\pandoc.exe\" -f docx -t markdown --wrap=none -o dynamic_factors.md \"E:\\\\\\\\PCB\\\\\\\\技术文档\\\\\\\\4-动态变化与核算规则\\\\\\\\PCB工厂冷量消耗动态影响因子研究汇总（适配小时级精细化评价） \\(1\\).docx\")",
+      "Bash(\"D:\\\\\\\\Program Files\\\\\\\\Pandoc\\\\\\\\pandoc.exe\" -f docx -t markdown --wrap=none -o bounds_manual.md \"E:\\\\\\\\PCB\\\\\\\\技术文档\\\\\\\\4-动态变化与核算规则\\\\\\\\面向不同类别PCB产品工厂的小时级冷量消耗上下边界手册（含全部动态因子+计算公式）.docx\")",
+      "Bash(\"D:\\\\\\\\Program Files\\\\\\\\Pandoc\\\\\\\\pandoc.exe\" -f docx -t markdown --wrap=none -o process_list.md \"E:\\\\\\\\PCB\\\\\\\\技术文档\\\\\\\\1-底层工艺与参数基础\\\\\\\\高价值PCB产品冷量消耗工序梳理文档.docx\")",
+      "Read(//c/tmp/**)",
+      "Bash(grep -v \"~$\")",
+      "Bash(python -m pytest tests/unit/test_formulas.py -v --tb=short)",
+      "Bash(pip install *)"
+    ]
+  }
+}
